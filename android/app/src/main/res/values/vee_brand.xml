@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="vee_launcher_bg">#0B2028</color>
+    <color name="vee_window_ink">#0E1822</color>
+    <color name="vee_launcher_wave">#67F1DB</color>
+</resources>

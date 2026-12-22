@@ -1,0 +1,49 @@
+name: Android verification (offline, unsigned)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: android-verification
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      FLUTTER_REV: 493b58a7f990b9f69491a0116208c713946ece77
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Set up pinned Flutter and Android SDK
+        shell: bash
+        run: |
+          dir="$RUNNER_TEMP/flutter"
+          git init "$dir"
+          git -C "$dir" remote add origin https://github.com/flutter/flutter.git
+          git -C "$dir" fetch --depth=1 origin "$FLUTTER_REV"
+          git -C "$dir" checkout --detach FETCH_HEAD
+          test "$(git -C "$dir" rev-parse HEAD)" = "$FLUTTER_REV"
+          echo "$dir/bin" >> "$GITHUB_PATH"
+          echo "JAVA_HOME=$JAVA_HOME_17_X64" >> "$GITHUB_ENV"
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0' 'ndk;28.2.13676358'
+      - name: Analyze and run offline app tests
+        run: |
+          flutter config --no-analytics
+          flutter pub get --enforce-lockfile
+          flutter analyze --no-pub
+          flutter test --no-pub
+      - name: Compile and confirm unsigned package (not uploaded)
+        shell: bash
+        run: |
+          flutter build apk --release --no-pub --target lib/open_beta/main.dart --target-platform android-arm64
+          apk=build/app/outputs/flutter-apk/app-release.apk
+          verifier="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          test -s "$apk" && test -x "$verifier"
+          if "$verifier" verify --print-certs "$apk"; then
+            echo 'An unsigned verification APK was expected.' >&2
+            exit 1
+          fi
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$apk" | grep -F "package: name='app.veelive.vee_live.verify'" >/tmp/vee-apk-badge
+          rm -- "$apk"

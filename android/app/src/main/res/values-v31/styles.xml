@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/vee_window_ink</item>
+        <item name="android:windowSplashScreenBackground">@color/vee_window_ink</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/vee_launcher_fg</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@color/vee_launcher_bg</item>
+    </style>
+</resources>
